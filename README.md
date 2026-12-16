@@ -218,4 +218,4 @@ Uploaded documents are **not** stored in PostgreSQL. The database only tracks us
 [GitHub](https://github.com/Sahil-28) · [LinkedIn](https://linkedin.com/in/sahil-bansal-722009a7)
 
 ## License
-
+This project is licensed under the [MIT License](LICENSE).
