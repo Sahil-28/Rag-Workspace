@@ -6,6 +6,8 @@ A full-stack Retrieval-Augmented Generation (RAG) application that lets you uplo
 ![Angular](https://img.shields.io/badge/Angular-DD0031?logo=angular&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
 ![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-37814A?logo=celery&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
@@ -15,40 +17,42 @@ A full-stack Retrieval-Augmented Generation (RAG) application that lets you uplo
 
 ## Features
 
-- **Document upload**: upload files and track ingestion status
-- **Ingestion pipeline**: text extraction, chunking, embedding generation, and vector storage with document metadata
+- **Local document upload**: pick files directly from your computer through the app and track indexing status
+- **Background indexing**: uploads are queued in Redis and processed by a Celery worker, so the API stays responsive
+- **Ingestion pipeline**: text extraction, chunking, embedding generation, and vector storage with chunk text and metadata
 - **Semantic search**: user questions are embedded and matched against stored chunks by similarity
-- **Grounded answers**: top-ranked chunks are passed to the LLM as context so responses stay tied to your documents
+- **Grounded answers with sources**: relevant chunks are passed to the LLM along with the question and conversation history, and answers come back with their sources
+- **Users and workspaces**: documents and indexing jobs are organized by user and workspace
 - **Conversational UI**: Angular frontend for uploading documents and chatting with them
-- **REST API**: FastAPI backend with endpoints for upload, ingestion status, and querying
+- **REST API**: FastAPI backend with endpoints for upload, indexing status, and querying
 
 ## How It Works
 
 ```mermaid
 flowchart LR
-    subgraph Ingestion
-        A[Upload document] --> B[Extract text]
-        B --> C[Chunk text]
-        C --> D[Generate embeddings<br/>OpenAI API]
-        D --> E[(ChromaDB<br/>vectors + metadata)]
-    end
+    A[Upload file] --> FS[(Local filesystem<br/>backend/data/uploads/)]
+    A --> PG[(PostgreSQL<br/>users, workspaces,<br/>indexing-job metadata)]
+    A --> Q[Queue indexing job in Redis]
+    Q --> W[Celery worker]
+    W --> B[Extract text]
+    B --> C[Chunk text]
+    C --> D[Generate embeddings<br/>OpenAI API]
+    D --> E[(ChromaDB<br/>vectors, chunk text<br/>and metadata)]
 
-    subgraph Query
-        Q[User question] --> QE[Embed query<br/>OpenAI API]
-        QE --> S[Semantic similarity search]
-        E --> S
-        S --> T[Top-ranked chunks]
-        T --> L[LLM<br/>OpenAI API]
-        Q --> L
-        L --> R[Grounded answer]
-    end
-
-    P[(PostgreSQL<br/>document records & app data)] -.-> A
+    U[User question] --> QE[Embed query<br/>OpenAI API]
+    QE --> S[Find similar chunks]
+    E --> S
+    S --> T[Top-ranked chunks]
+    U --> L[LLM with question,<br/>history and retrieved chunks]
+    T --> L
+    L --> R[Grounded answer + sources]
 ```
 
-1. **Ingest**: a document is uploaded, its text is extracted and split into chunks, each chunk is embedded via the OpenAI API, and the vectors are stored in ChromaDB along with metadata.
-2. **Retrieve**: the user's question is embedded with the same model, and ChromaDB returns the most semantically similar chunks.
-3. **Generate**: the top-ranked chunks are passed to the LLM as context, and it produces an answer based on that content.
+1. **Upload**: the API saves the uploaded file to the local filesystem (`backend/data/uploads/`) and creates an indexing-job record in PostgreSQL. The file itself is not stored in the database.
+2. **Queue**: the indexing job is queued through Redis.
+3. **Index**: a Celery worker picks up the job in the background, extracts the text, splits it into chunks, generates embeddings via the OpenAI API, and stores the vectors, chunk text, and metadata in ChromaDB.
+4. **Retrieve**: the user's question is embedded with the same model, and ChromaDB returns the most semantically similar chunks.
+5. **Generate**: the LLM receives the question, the relevant chunks, and the conversation history, and produces an answer grounded in that content, with sources.
 
 ## Tech Stack
 
@@ -56,6 +60,7 @@ flowchart LR
 |---|---|
 | Frontend | Angular, TypeScript |
 | Backend | Python, FastAPI |
+| Background jobs | Celery, Redis (queue/broker) |
 | Vector store | ChromaDB |
 | Relational DB | PostgreSQL (Docker) |
 | AI / LLM | OpenAI API (embeddings + chat completion) |
@@ -67,10 +72,16 @@ flowchart LR
 
 ```
 .
-├── backend/            # FastAPI app (ingestion, retrieval, API routes)
-├── frontend/           # Angular app (upload + chat UI)
-├── docker-compose.yml  # PostgreSQL container
-├── .env.example        # Environment variable template
+├── backend/
+│   ├── rag_backend/
+│   │   └── routers/
+│   │       └── documents.py   # Upload endpoints (sets UPLOAD_DIR)
+│   └── data/
+│       ├── uploads/           # Uploaded files (local filesystem)
+│       └── chroma/            # ChromaDB vector storage
+├── frontend/                  # Angular app (upload + chat UI)
+├── docker-compose.yml         # PostgreSQL (and Redis, if containerized)
+├── .env.example               # Environment variable template
 └── README.md
 ```
 
@@ -82,6 +93,7 @@ flowchart LR
 - Node.js 18+ and npm
 - Angular CLI (`npm install -g @angular/cli`)
 - Docker and Docker Compose
+- Redis (via Docker or installed locally)
 - An [OpenAI API key](https://platform.openai.com/api-keys)
 
 ### 1. Clone the repository
@@ -103,19 +115,22 @@ cp .env.example .env
 |---|---|
 | `OPENAI_API_KEY` | Your OpenAI API key |
 | `DATABASE_URL` | PostgreSQL connection string |
+| `REDIS_URL` | Redis connection string (Celery broker) |
 | `CHROMA_PERSIST_DIR` | Directory where ChromaDB stores vectors |
 | `EMBEDDING_MODEL` | OpenAI embedding model name |
 | `CHAT_MODEL` | OpenAI chat model name |
 
 > Never commit your `.env` file. Make sure it is listed in `.gitignore`.
 
-### 3. Start PostgreSQL with Docker
+### 3. Start PostgreSQL and Redis
 
 ```bash
 docker compose up -d
 ```
 
-### 4. Run the backend
+> If Redis is not part of your `docker-compose.yml`, start it separately, for example: `docker run -d -p 6379:6379 redis`
+
+### 4. Run the backend API
 
 ```bash
 cd backend
@@ -127,7 +142,18 @@ uvicorn app.main:app --reload
 
 The API runs at `http://localhost:8000`. Interactive docs are available at `http://localhost:8000/docs`.
 
-### 5. Run the frontend
+### 5. Run the Celery worker
+
+In a second terminal (with the virtual environment activated):
+
+```bash
+cd backend
+celery -A <your_celery_app_module> worker --loglevel=info
+```
+
+The worker handles indexing in the background. Uploaded files will stay queued until it is running.
+
+### 6. Run the frontend
 
 ```bash
 cd frontend
@@ -143,10 +169,10 @@ The app runs at `http://localhost:4200`.
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/documents/upload` | Upload a document and start ingestion |
-| `GET` | `/documents/{id}/status` | Check ingestion status |
+| `POST` | `/documents/upload` | Save a file, create an indexing job, and queue it |
+| `GET` | `/documents/{id}/status` | Check indexing job status |
 | `GET` | `/documents` | List uploaded documents |
-| `POST` | `/query` | Ask a question and get a grounded answer |
+| `POST` | `/query` | Ask a question and get a grounded answer with sources |
 
 **Example query**
 
@@ -156,20 +182,35 @@ curl -X POST http://localhost:8000/query \
   -d '{"question": "What are the key points in this document?"}'
 ```
 
+## Where Data Is Stored
+
+| Data | Location | Details |
+|---|---|---|
+| Uploaded files | Local filesystem: `backend/data/uploads/` | Path set by `UPLOAD_DIR` in `backend/rag_backend/routers/documents.py` |
+| Users, workspaces, indexing jobs | PostgreSQL | Job records hold the stored filename, workspace, status, and processing details |
+| Chunks and embeddings | ChromaDB: `backend/data/chroma/active_per_document/` | Vectors, chunk text, and metadata for each document |
+| Indexing queue | Redis | Pending indexing jobs picked up by the Celery worker |
+
+Uploaded documents are **not** stored in PostgreSQL. The database only tracks users, workspaces, and metadata about each upload.
+
+> `backend/data/` holds user-uploaded files and local vector data, so it should be listed in `.gitignore`.
+
 ## Design Notes
 
+- **Asynchronous indexing**: the upload endpoint returns quickly after saving the file and creating a job record. Extraction, chunking, and embedding run in a Celery worker, so large documents do not block the API.
 - **Chunking**: documents are split into chunks so retrieval returns focused passages instead of whole files.
-- **Metadata**: each vector is stored with its source document metadata so answers can be traced back to where they came from.
-- **Separation of concerns**: PostgreSQL holds application and document records, while ChromaDB handles vector similarity search.
+- **Metadata and sources**: each chunk is stored with its source document metadata, so answers can be traced back to where they came from.
+- **Conversation history**: the LLM receives the chat history along with the question and retrieved chunks, so follow-up questions work naturally.
+- **Separation of concerns**: raw files live on the local filesystem, PostgreSQL tracks users, workspaces, and indexing job status, Redis queues work, and ChromaDB handles vector storage and similarity search.
+- **Per-document indexes**: vectors are stored per document in Chroma (`active_per_document/`), so each upload is indexed separately.
 
 ## Roadmap
 
-- [ ] Show source citations alongside answers
-- [ ] Support more file types
 - [ ] Streaming responses in the chat UI
-- [ ] Per-user document collections and authentication
-- [ ] Containerize the full stack (backend + frontend)
+- [ ] Support more file types
+- [ ] Containerize the full stack (backend, worker, frontend)
 - [ ] Automated tests for the ingestion and retrieval pipelines
+- [ ] Move file storage to object storage (e.g. S3) for deployment
 
 ## Author
 
@@ -178,4 +219,3 @@ curl -X POST http://localhost:8000/query \
 
 ## License
 
-Add a license of your choice (for example, [MIT](https://choosealicense.com/licenses/mit/)).
