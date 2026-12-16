@@ -1,0 +1,32 @@
+# RAG backend
+
+## Layout
+
+- `rag_backend/app.py` — FastAPI application setup, middleware, health checks, and startup.
+- `rag_backend/auth/` — password/JWT security.
+- `rag_backend/core/` — database engine, metrics, and observability.
+- `rag_backend/models/` and `schemas/` — SQLAlchemy entities and Pydantic API schemas.
+- `rag_backend/routers/` — auth, workspace, and document endpoints.
+- `rag_backend/services/` — shared authorization and application helpers.
+- `rag_backend/rag/` — ingestion, retrieval, and vector-store utilities.
+- `static/` — backend-served UI assets.
+- `data/` — local uploads, extracted ingestion assets, and persistent Chroma stores. Runtime data is intentionally excluded from version control.
+- `grafana/`, `prometheus.yml`, `docker-compose.yml` — local infrastructure and observability configuration.
+- `examples/` — standalone experiments, not imported by the application.
+
+## Run locally (PowerShell)
+
+```powershell
+.\.venv\Scripts\Activate.ps1
+python -m uvicorn rag_backend.app:app --reload
+```
+
+Create the environment in `backend` and install dependencies with `pip install -r requirements.txt`. Copy `.env.example` to `.env` and configure required credentials. Start the Celery worker from `backend` with:
+
+```powershell
+celery -A rag_backend.celery_app:celery_app worker --loglevel=info
+```
+
+Run infrastructure services from this directory with `docker compose up -d`.
+
+Existing vector stores were relocated, not merged: `data/chroma/active_per_document` is the configured active store; the `legacy_*` folders are preserved for recovery/reference.

@@ -1,0 +1,198 @@
+<div class="page">
+    <!-- <nav class="crumbs" aria-label="Breadcrumb">
+        <a class="pill" routerLink="/workspaces">&larr; All Workspaces</a>
+        <span class="sep">&rsaquo;</span>
+        <span class="pill current">{{ workspaceName }}</span>
+    </nav> -->
+
+    <header class="hero">
+        <div class="hero-text">
+            <h1>Your Documents</h1>
+            <p class="muted">
+                Viewing documents inside {{ workspaceName }}. Uploads, ingestion progress, and retrieval will live here.
+            </p>
+        </div>
+
+        <div class="hero-actions">
+            <button type="button" class="btn ghost" (click)="backToWorkspaces()">← Workspaces</button>
+            <button type="button" class="btn ghost" (click)="openWorkspaceRetrieval()">Ask this workspace</button>
+            <button type="button" class="btn primary" (click)="openPicker()">Upload document(s)</button>
+            <input #fileInput type="file" multiple accept=".txt,.md,.pdf" hidden (change)="onFilesSelected($event)" />
+
+            <div class="count">
+                <strong>{{ documentCount() }}</strong>
+                <span>documents</span>
+            </div>
+        </div>
+    </header>
+
+    <p class="notice" *ngIf="notice()" role="status" aria-live="polite">{{ notice() }}</p>
+
+    <nav class="tabs" aria-label="Document views">
+        <button type="button" [class.active]="activeTab() === 'documents'" (click)="activeTab.set('documents')">
+            Saved documents ({{ storedDocuments().length }})</button>
+        <button type="button" [class.active]="activeTab() === 'activity'" (click)="activeTab.set('activity')">Ingestion
+            activity</button>
+        <button type="button" [class.active]="activeTab() === 'details'" (click)="openIngestionDetails()"
+            [disabled]="!hasCompletedJobs()">Ingestion details</button>
+    </nav>
+
+    <section class="activity" *ngIf="activeTab() === 'activity'" aria-labelledby="activity-title">
+        <h2 id="activity-title">
+            Ingestion activity
+            <span class="badge-live" *ngIf="activeCount() > 0">{{ activeCount() }} in progress</span>
+        </h2>
+
+        <ul class="job-list" *ngIf="jobs().length; else empty" aria-live="polite">
+            <li class="job" *ngFor="let job of jobs(); trackBy: trackJob" [attr.data-status]="job.status">
+                <div class="job-head">
+                    <div class="job-title">
+                        <strong>{{ job.files[0] }}</strong>
+                        <span class="more" *ngIf="job.files.length > 1">+{{ job.files.length - 1 }} more</span>
+                    </div>
+                    <span class="status" [attr.data-status]="job.status">{{ statusLabel(job) }}</span>
+                </div>
+
+                <ol class="steps">
+                    <li *ngFor="let step of steps" class="step" [attr.data-state]="stepState(job, step.key)">
+                        <span class="dot"></span>
+                        <span class="step-label">{{ step.label }}</span>
+                    </li>
+                </ol>
+
+                <p class="progress-label" *ngIf="isRunning(job) && job.stage">
+                    {{ job.stage.replaceAll('_', ' ') }} · {{ job.progress ?? 0 }}%
+                </p>
+                <div class="bar" *ngIf="isRunning(job)" aria-hidden="true">
+                    <span [style.width.%]="job.progress ?? 5"></span>
+                </div>
+
+                <p class="error" *ngIf="job.error">{{ job.error }}</p>
+
+                <dl class="meta">
+                    <div>
+                        <dt>Files</dt>
+                        <dd>{{ job.files.length }}</dd>
+                    </div>
+                    <div>
+                        <dt>Started</dt>
+                        <dd>{{ job.startedAt | date: 'h:mm:ss a' }}</dd>
+                    </div>
+                    <div *ngIf="job.finishedAt">
+                        <dt>{{ job.status === 'failed' ? 'Failed after' : 'Took' }}</dt>
+                        <dd>{{ duration(job) }}</dd>
+                    </div>
+                    <div *ngIf="job.jobId">
+                        <dt>Job ID</dt>
+                        <dd class="mono">{{ job.jobId }}</dd>
+                    </div>
+                </dl>
+
+                <details class="file-details" *ngIf="job.files.length > 1">
+                    <summary>Show all files</summary>
+                    <ul>
+                        <li *ngFor="let name of job.files">{{ name }}</li>
+                    </ul>
+                </details>
+            </li>
+        </ul>
+
+        <ng-template #empty>
+            <div class="empty">
+                <h3>No documents yet</h3>
+                <p>Select Upload document(s) to add TXT or Markdown files. Progress and ingestion details will show up
+                    here.</p>
+            </div>
+        </ng-template>
+    </section>
+
+    <section class="saved-documents" *ngIf="activeTab() === 'documents'">
+        <div class="saved-documents-heading">
+            <h2>Saved documents</h2>
+            <button type="button" class="btn ghost" (click)="refreshDocuments()">Refresh</button>
+        </div>
+        <p *ngIf="!storedDocuments().length">No documents have been uploaded yet.</p>
+        <ul class="saved-document-list" *ngIf="storedDocuments().length">
+            <li *ngFor="let document of storedDocuments()">
+                <div class="saved-document-info">
+                    <strong>{{ document.name }}</strong>
+                    <small>{{ formatFileSize(document.size) }} · {{ document.uploaded_at * 1000 | date: 'medium'
+                        }}</small>
+                </div>
+                <div class="saved-document-actions">
+                    <button type="button" class="btn ghost" (click)="downloadDocument(document)">Download</button>
+                    <button type="button" class="btn primary"
+                        (click)="openRetrievalPipeline(document.stored_name)">Chat</button>
+                    <button type="button" class="btn danger" (click)="deleteDocument(document)">Delete</button>
+                </div>
+            </li>
+        </ul>
+    </section>
+
+    <section class="details-view" *ngIf="activeTab() === 'details'">
+        <h2>Ingestion details</h2>
+        <p *ngIf="!ingestionDetails()">Loading extracted elements and chunks…</p>
+        <ng-container *ngIf="ingestionDetails() as details">
+            <div class="detail-stats">
+                <button type="button" class="stat-card" [class.active]="elementFilter() === 'all'"
+                    [attr.aria-pressed]="elementFilter() === 'all'" (click)="setElementFilter('all')">
+                    <strong>{{ details.total_elements }}</strong><span>Total elements</span>
+                </button>
+                <button type="button" class="stat-card" *ngFor="let count of details.counts | keyvalue"
+                    [class.active]="elementFilter() === count.key" [attr.aria-pressed]="elementFilter() === count.key"
+                    (click)="setElementFilter(count.key)">
+                    <strong>{{ count.value }}</strong><span>{{ elementLabel(count.key) }}</span>
+                </button>
+                <button type="button" class="stat-card" (click)="scrollToChunks()">
+                    <strong>{{ details.chunks.length }}</strong><span>Chunks</span>
+                </button>
+            </div>
+
+            <div class="detail-columns">
+                <div class="detail-panel">
+                    <h3>Extracted elements ({{ filteredElements().length }})</h3>
+                    <div class="element-list">
+                        <button class="element-row" type="button" *ngFor="let element of filteredElements()"
+                            [class.active]="selectedElement() === element" (click)="selectElement(element)">
+                            <span>{{ elementLabel(element.type) }}</span>
+                            <small>{{ element.source }}<ng-container *ngIf="element.page"> · page {{ element.page
+                                    }}</ng-container></small>
+                        </button>
+                    </div>
+                    <p *ngIf="!filteredElements().length">No elements of this type.</p>
+                </div>
+                <div class="detail-panel preview-panel">
+                    <h3>Element preview</h3>
+                    <ng-container *ngIf="selectedElement() as element; else selectPrompt">
+                        <p><strong>{{ elementLabel(element.type) }}</strong> · {{ element.source }}</p>
+                        <img *ngIf="element.image_url" class="image-preview" [src]="element.image_url"
+                            alt="Extracted document image" />
+                        <pre *ngIf="element.text">{{ element.text }}</pre>
+                        <p *ngIf="!element.text && !element.image_url">No preview is available for this element.</p>
+                    </ng-container>
+                    <ng-template #selectPrompt>
+                        <p>Select an element to preview its extracted content.</p>
+                    </ng-template>
+                </div>
+            </div>
+
+            <div class="detail-panel chunks-panel" #chunksPanel>
+                <h3>Chunks and summaries</h3>
+                <details *ngFor="let chunk of details.chunks" class="chunk-item">
+                    <summary>Chunk {{ chunk.index }} · {{ chunk.source }}<ng-container *ngIf="chunk.page"> · page {{
+                            chunk.page }}</ng-container></summary>
+                    <p><strong>Summary</strong></p>
+                    <p>{{ chunk.summary }}</p>
+                    <pre>{{ chunk.text }}</pre>
+                </details>
+                <p *ngIf="!details.chunks.length">No chunks were generated.</p>
+            </div>
+        </ng-container>
+    </section>
+
+    <app-confirm-dialog *ngIf="documentPendingDeletion() as document" title="Delete document?"
+        [message]="'Are you sure you want to delete ' + document.name + '? This will also remove its indexed chunks.'"
+        confirmLabel="Delete" cancelLabel="Keep document" [destructive]="true" (confirmed)="confirmDelete()"
+        (dismissed)="cancelDelete()">
+    </app-confirm-dialog>
+</div>

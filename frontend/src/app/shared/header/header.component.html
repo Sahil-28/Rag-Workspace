@@ -1,0 +1,18 @@
+<header class="app-header">
+    <a routerLink="/workspace" class="brand" aria-label="RAG Knowledge Base home">
+        <span class="brand-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z" stroke="currentColor"
+                    stroke-width="1.8" stroke-linejoin="round" />
+                <path d="M4 5.5v15M8 7h8M8 11h7" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" />
+            </svg>
+        </span>
+        <span>RAG Knowledge Base</span>
+    </a>
+    <div *ngIf="isLoggedIn" class="user-controls">
+        <span *ngIf="userInitials" class="user-avatar" aria-label="User initials">{{ userInitials }}</span>
+        <span class="user-name" *ngIf="displayName">{{ displayName }}</span>
+        <button class="logout-button" type="button" (click)="logout()">Log out</button>
+    </div>
+</header>

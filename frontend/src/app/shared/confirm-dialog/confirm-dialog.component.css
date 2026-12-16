@@ -1,0 +1,38 @@
+:host { position: relative; z-index: 1000; }
+
+.dialog-backdrop {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(3px);
+}
+
+.confirm-dialog {
+    width: min(100%, 440px);
+    padding: 24px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 16px;
+    color: #f2f6fb;
+    background: #101827;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+}
+
+.confirm-dialog h2 { margin: 0 0 10px; font-size: 1.25rem; }
+.confirm-dialog p { margin: 0; color: #a9b6c7; line-height: 1.55; overflow-wrap: anywhere; }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.dialog-button {
+    padding: 9px 16px;
+    border: 1px solid #397ce5;
+    border-radius: 9px;
+    color: white;
+    background: #2f7bf5;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.dialog-button.secondary { border-color: rgba(255,255,255,.16); background: rgba(255,255,255,.06); }
+.dialog-button.destructive { border-color: #b84545; background: #b42323; }
+.dialog-button:focus-visible { outline: 2px solid #8bb8ff; outline-offset: 2px; }

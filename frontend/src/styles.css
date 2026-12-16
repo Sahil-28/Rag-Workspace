@@ -1,0 +1,19 @@
+* {
+    box-sizing: border-box
+}
+
+body {
+    margin: 0;
+    font-family: Inter, system-ui, sans-serif;
+    color: #172033;
+    background: #f5f7fb
+}
+
+body:has(app-login) {
+    height: 100vh;
+    overflow: hidden
+}
+
+body:has(app-login) .app-header {
+    display: none
+}

@@ -1,0 +1,12 @@
+<div class="dialog-backdrop" (click)="dismissed.emit()" (keydown.escape)="dismissed.emit()">
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"
+        aria-describedby="confirm-message" (click)="$event.stopPropagation()">
+        <h2 id="confirm-title">{{ title }}</h2>
+        <p id="confirm-message">{{ message }}</p>
+        <div class="dialog-actions">
+            <button type="button" class="dialog-button secondary" (click)="dismissed.emit()">{{ cancelLabel }}</button>
+            <button type="button" class="dialog-button" [class.destructive]="destructive"
+                (click)="confirmed.emit()">{{ confirmLabel }}</button>
+        </div>
+    </section>
+</div>

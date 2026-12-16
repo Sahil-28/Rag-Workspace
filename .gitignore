@@ -1,0 +1,38 @@
+# Secrets and local environment files
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Python environments and generated files
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local application data and databases
+backend/data/uploads/
+backend/data/ingestion_assets/
+backend/data/chroma/
+backend/db/
+backend/docs/
+backend/rag/db/
+*.sqlite
+*.sqlite3
+*.db
+
+# Frontend dependencies and generated output
+.angular/
+node_modules/
+frontend/node_modules/
+frontend/.angular/
+frontend/dist/
+
+# Logs and local artifacts
+*.log
+NUL

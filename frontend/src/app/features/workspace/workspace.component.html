@@ -1,0 +1,110 @@
+<!-- <main class="workspace-page">
+  <section class="workspace-heading">
+    <div>
+      <p class="eyebrow">YOUR KNOWLEDGE HUB</p>
+      <h1>Your workspaces</h1>
+      <p class="subtitle">Select a workspace to upload documents, track ingestion progress, and ask questions across
+        your private knowledge base.</p>
+    </div>
+    <button class="create-button" type="button" (click)="showForm = !showForm">＋ Create workspace</button>
+  </section>
+
+  <form class="create-panel" *ngIf="showForm" (ngSubmit)="createWorkspace()">
+    <div>
+      <h2>Create a workspace</h2>
+      <p>Give your document collection a name.</p>
+    </div>
+    <label for="workspace-name">Workspace name</label>
+    <input id="workspace-name" name="name" [(ngModel)]="name" placeholder="e.g. Product research" maxlength="120"
+      required autofocus>
+    <label for="workspace-description">Description <span>(optional)</span></label>
+    <textarea id="workspace-description" name="description" [(ngModel)]="description"
+      placeholder="What will you keep here?" maxlength="180" rows="2"></textarea>
+    <div class="form-actions"><button type="button" class="cancel-button"
+        (click)="showForm = false">Cancel</button><button class="create-button" type="submit"
+        [disabled]="!name.trim() || saving">{{ saving ? 'Creating…' : 'Create workspace' }}</button></div>
+  </form>
+
+  <p class="error-message" *ngIf="message" role="alert">{{ message }}</p>
+  <p class="loading-message" *ngIf="loading">Loading your workspaces…</p>
+  <div class="section-label" *ngIf="!loading && workspaces.length"><span>ALL WORKSPACES</span><span>{{ workspaces.length
+      }} {{ workspaces.length === 1 ? 'workspace' : 'workspaces' }}</span></div>
+  <section class="workspace-grid" *ngIf="!loading && workspaces.length; else emptyState">
+    <article class="workspace-card" *ngFor="let workspace of workspaces" tabindex="0" (click)="openWorkspace(workspace)"
+      (keydown.enter)="openWorkspace(workspace)">
+      <div class="card-top"><span class="folder-icon">▱</span><button class="delete-button"
+          aria-label="Delete workspace" (click)="deleteWorkspace(workspace.id, $event)">•••</button></div>
+      <h2>{{ workspace.name }}</h2>
+      <p>{{ workspace.description || 'A space for your documents and ideas.' }}</p>
+      <div class="card-footer"><span>Created {{ workspace.createdAt | date:'mediumDate' }}</span><span
+          class="open-link">Open workspace →</span></div>
+    </article>
+    <button class="add-card" (click)="showForm = true"><span>＋</span><strong>New workspace</strong><small>Start a new
+        collection</small></button>
+  </section>
+  <ng-template #emptyState>
+    <section class="empty-state" *ngIf="!loading">
+      <div class="empty-icon">▱</div>
+      <h2>Your work starts here</h2>
+      <p>Create a workspace to collect documents and make them searchable.</p><button class="create-button"
+        (click)="showForm = true">＋ Create your first workspace</button>
+    </section>
+  </ng-template>
+  <p class="storage-note">Workspace details are saved securely to your account in PostgreSQL.</p>
+</main> -->
+
+<main class="workspace-page">
+  <section class="workspace-heading">
+    <div class="heading-text">
+      <h1>Your workspaces</h1>
+      <p class="subtitle">Select a workspace to upload documents, track ingestion progress, and ask questions across
+        your private knowledge base.</p>
+    </div>
+    <button class="create-button" type="button" (click)="showForm = !showForm">＋ Create workspace</button>
+  </section>
+
+  <form class="create-panel" *ngIf="showForm" (ngSubmit)="createWorkspace()">
+    <div>
+      <h2>Create a workspace</h2>
+      <p>Give your document collection a name.</p>
+    </div>
+    <label for="workspace-name">Workspace name</label>
+    <input id="workspace-name" name="name" [(ngModel)]="name" placeholder="e.g. Product research" maxlength="120"
+      required autofocus>
+    <label for="workspace-description">Description <span>(optional)</span></label>
+    <textarea id="workspace-description" name="description" [(ngModel)]="description"
+      placeholder="What will you keep here?" maxlength="180" rows="2"></textarea>
+    <div class="form-actions"><button type="button" class="cancel-button"
+        (click)="showForm = false">Cancel</button><button class="create-button" type="submit"
+        [disabled]="!name.trim() || saving">{{ saving ? 'Creating…' : 'Create workspace' }}</button></div>
+  </form>
+
+  <p class="error-message" *ngIf="message" role="alert">{{ message }}</p>
+  <p class="loading-message" *ngIf="loading">Loading your workspaces…</p>
+  <div class="section-label" *ngIf="!loading && workspaces.length">
+    <h2>All workspaces</h2><span>{{ workspaces.length
+      }} {{ workspaces.length === 1 ? 'workspace' : 'workspaces' }}</span>
+  </div>
+  <section class="workspace-grid" *ngIf="!loading && workspaces.length; else emptyState">
+    <article class="workspace-card" *ngFor="let workspace of workspaces" tabindex="0" (click)="openWorkspace(workspace)"
+      (keydown.enter)="openWorkspace(workspace)">
+      <div class="card-top"><span class="folder-icon">▱</span><button class="delete-button"
+          aria-label="Delete workspace" (click)="deleteWorkspace(workspace.id, $event)">•••</button></div>
+      <h3>{{ workspace.name }}</h3>
+      <p>{{ workspace.description || 'A space for your documents and ideas.' }}</p>
+      <div class="card-footer"><span>Created {{ workspace.createdAt | date:'mediumDate' }}</span><span
+          class="open-link">Open workspace →</span></div>
+    </article>
+    <button class="add-card" (click)="showForm = true"><span>＋</span><strong>New workspace</strong><small>Start a new
+        collection</small></button>
+  </section>
+  <ng-template #emptyState>
+    <section class="empty-state" *ngIf="!loading">
+      <div class="empty-icon">▱</div>
+      <h2>Your work starts here</h2>
+      <p>Create a workspace to collect documents and make them searchable.</p><button class="create-button"
+        (click)="showForm = true">＋ Create your first workspace</button>
+    </section>
+  </ng-template>
+  <p class="storage-note">Workspace details are saved securely to your account in PostgreSQL.</p>
+</main>

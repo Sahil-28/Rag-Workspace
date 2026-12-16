@@ -1,0 +1,98 @@
+<main class="chat-page">
+    <header class="chat-header">
+        <button type="button" class="back-button" (click)="backToDocuments()">← Documents</button>
+        <div>
+            <span class="eyebrow">Retrieval pipeline</span>
+            <h1>{{ documentName }}</h1>
+        </div>
+    </header>
+
+    <section class="chat-workspace" aria-label="Document retrieval pipeline">
+        <div class="chat-column">
+            <div class="messages" aria-live="polite">
+                <div class="welcome" *ngIf="!messages().length">
+                    <h2>Ask this document a question</h2>
+                    <p>Answers use only this document. Click a source to inspect its chunk and original PDF page.</p>
+                </div>
+
+                <article class="message" *ngFor="let message of messages()" [attr.data-role]="message.role">
+                    <div class="message-label">{{ message.role === 'user' ? 'You' : 'Answer' }}</div>
+                    <p class="message-content">{{ message.content }}</p>
+                    <section class="answer-images" *ngIf="hasImages(message.sources)">
+                        <h3>Images from the cited pages</h3>
+                        <ng-container *ngFor="let source of message.sources">
+                            <figure class="answer-image" *ngFor="let image of source.images">
+                                <img [src]="image" [alt]="'Image from source ' + source.rank" />
+                                <figcaption>Source {{ source.rank }}<ng-container *ngIf="source.page"> · page {{
+                                        source.page }}</ng-container></figcaption>
+                            </figure>
+                        </ng-container>
+                    </section>
+                    <section class="sources" *ngIf="message.sources?.length">
+                        <h3>Sources used — select to inspect</h3>
+                        <button type="button" class="source-button" *ngFor="let source of message.sources"
+                            [class.active]="selectedSource() === source" (click)="selectSource(source)">
+                            <span>Source {{ source.rank }} · chunk {{ source.chunk_index ?? 'unknown' }}</span>
+                            <small>{{ source.source }}<ng-container *ngIf="source.page"> · page {{ source.page
+                                    }}</ng-container></small>
+                        </button>
+                    </section>
+                </article>
+
+                <p class="loading" *ngIf="pending()">Searching this document and generating an answer…</p>
+                <p class="error" *ngIf="error()" role="alert">{{ error() }}</p>
+            </div>
+
+            <form class="question-form" (submit)="ask($event)">
+                <label class="visually-hidden" for="document-question">Ask a question about this document</label>
+                <textarea id="document-question" rows="2" [value]="question()"
+                    (input)="question.set($any($event.target).value)" placeholder="Ask a question about this document…"
+                    [disabled]="pending()" (keydown.enter)="onEnter($event)"></textarea>
+                <button type="submit" [disabled]="pending() || !question().trim()">{{ pending() ? 'Thinking…' : 'Ask'
+                    }}</button>
+            </form>
+            <p class="disclaimer">The answer may be incomplete. Check the source chunks to verify it.</p>
+        </div>
+
+        <aside class="source-panel" aria-label="Source details">
+            <div class="source-panel-heading">
+                <div>
+                    <span class="eyebrow">Evidence</span>
+                    <h2>{{ selectedSource() ? 'Source ' + selectedSource()!.rank : 'Sources' }}</h2>
+                </div>
+            </div>
+            <p class="empty-source" *ngIf="!selectedSource()">Ask a question, then select a source to inspect its chunk
+                or original document page.</p>
+            <ng-container *ngIf="selectedSource() as source">
+                <p class="source-location">{{ source.source }}<ng-container *ngIf="source.page"> · page {{ source.page
+                        }}</ng-container></p>
+                <nav class="source-tabs" aria-label="Source display">
+                    <button type="button" [class.active]="sourceTab() === 'chunks'"
+                        (click)="showSourceTab('chunks')">Chunk</button>
+                    <button type="button" [class.active]="sourceTab() === 'document'"
+                        (click)="showSourceTab('document')">Original document</button>
+                </nav>
+
+                <section class="source-content" *ngIf="sourceTab() === 'chunks'">
+                    <div class="chunk-heading">
+                        <h3>Chunk {{ source.chunk_index ?? 'unknown' }}</h3>
+                        <span>Relevance {{ source.relevance | number: '1.2-2' }}</span>
+                    </div>
+                    <pre class="chunk-text">{{ source.text }}</pre>
+                </section>
+
+                <section class="source-content original-document" *ngIf="sourceTab() === 'document'">
+                    <ng-container *ngIf="sourcePageUrl() as pageUrl; else nonPdfDocument">
+                        <h3>Original PDF · page {{ source.page }}</h3>
+                        <img [src]="pageUrl" [alt]="'Original document, page ' + source.page" />
+                    </ng-container>
+                    <ng-template #nonPdfDocument>
+                        <h3>Document excerpt</h3>
+                        <p>This text document has no numbered PDF page. The selected source chunk is shown below.</p>
+                        <pre class="chunk-text">{{ source.text }}</pre>
+                    </ng-template>
+                </section>
+            </ng-container>
+        </aside>
+    </section>
+</main>

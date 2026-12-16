@@ -1,0 +1,45 @@
+<main class="auth-page">
+  <section class="auth-card" aria-labelledby="auth-title">
+    <a class="brand" routerLink="/upload" aria-label="RAG Workspace home"><span class="brand-mark">R</span><span>RAG
+        Workspace</span></a>
+    <div class="intro">
+      <p class="eyebrow">YOUR KNOWLEDGE, CONNECTED</p>
+      <h1 id="auth-title">{{ isSignUp ? 'Create your account' : 'Welcome back' }}</h1>
+      <p>{{ isSignUp ? 'Sign up to start building your knowledge workspace.' : 'Sign in to continue to your knowledge
+        workspace.' }}</p>
+    </div>
+
+    <div id="google-signin-button" aria-label="Sign in with Google"></div>
+    <div class="divider"><span>or continue with email</span></div>
+
+    <form (ngSubmit)="submit()" #authForm="ngForm">
+      <label for="email">Email address</label>
+      <input id="email" name="email" type="email" [(ngModel)]="email" placeholder="you@example.com" autocomplete="email"
+        required email>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" [(ngModel)]="password" placeholder="At least 8 characters"
+        [attr.autocomplete]="isSignUp ? 'new-password' : 'current-password'" required minlength="8">
+      <button class="submit-button" type="submit" [disabled]="authForm.invalid">{{ isSignUp ? 'Create account' : 'Sign
+        in' }} <span aria-hidden="true">→</span></button>
+    </form>
+
+    <p class="notice" *ngIf="message" role="status">{{ message }}</p>
+    <p class="switch-mode">{{ isSignUp ? 'Already have an account?' : 'New to RAG Workspace?' }}
+      <button type="button" class="text-button" (click)="toggleMode()">{{ isSignUp ? 'Sign in' : 'Create an account'
+        }}</button>
+    </p>
+    <p class="fine-print">By continuing, you agree to our <a href="#terms">Terms</a> and <a href="#privacy">Privacy
+        Policy</a>.</p>
+  </section>
+  <aside class="auth-aside">
+    <div class="aside-content"><span class="sparkle">✳</span>
+      <h2>Everything you need to know, in one place.</h2>
+      <p>Bring your documents together and get thoughtful answers from your own knowledge base.</p>
+      <div class="quote"><span class="quote-icon">✦</span>
+        <p>“Finding the right answer has never felt this effortless.”</p><span class="quote-caption">YOUR PERSONAL
+          KNOWLEDGE SPACE</span>
+      </div>
+    </div>
+    <span class="aside-decoration decoration-one"></span><span class="aside-decoration decoration-two"></span>
+  </aside>
+</main>
