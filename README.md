@@ -1,7 +1,21 @@
-<<<<<<< HEAD
 # RAG Workspace
 
+![CI](https://github.com/Sahil-28/<your-repo-name>/actions/workflows/ci.yml/badge.svg)
+![Semgrep](https://github.com/Sahil-28/<your-repo-name>/actions/workflows/semgrep.yml/badge.svg)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Angular](https://img.shields.io/badge/Angular-DD0031?logo=angular&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3776AB?logo=python&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-37814A?logo=celery&logoColor=white)
+![Redis](https://img.shields.io/badge/Redis-DC382D?logo=redis&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
+
 A full-stack document question-answering application. Users can sign in, organize documents into workspaces, upload PDF/text files, and ask questions grounded in the uploaded content. Document indexing runs asynchronously; answers include source references.
+
+<!-- Add a screenshot or GIF of the app here, e.g.:
+![Demo](docs/demo.gif)
+-->
 
 ## Features
 
@@ -85,7 +99,7 @@ INGESTION_STALE_MINUTES=20
 GRAFANA_ADMIN_PASSWORD=your-local-grafana-password
 ```
 
-Generate a JWT secret in PowerShell with the command below. `backend/rag_backend/core/database.py` requires `DATABASE_URL` from this file or the deployment environment; it contains no database username or password.
+`backend/rag_backend/core/database.py` requires `DATABASE_URL` from this file or the deployment environment; it contains no database username or password.
 
 Generate a JWT secret in PowerShell with:
 
@@ -182,3 +196,30 @@ See `/docs` for the complete interactive API schema.
 - **API cannot connect to PostgreSQL/Redis:** run `docker compose ps` from `backend` and check `DATABASE_URL` / `CELERY_BROKER_URL` in `backend/.env`.
 - **Embedding or answer requests fail:** verify `OPENAI_API_KEY` and check the API/worker logs.
 - **Google sign-in fails:** check the OAuth client ID and the authorized JavaScript origin (`http://localhost:4200`).
+
+## CI & Security
+
+GitHub Actions runs automated checks on every push and pull request:
+
+| Workflow | What it does |
+|---|---|
+| **CI** (`.github/workflows/ci.yml`) | Lints and tests the backend, then lints, tests, and builds the Angular frontend |
+| **Semgrep** (`.github/workflows/semgrep.yml`) | Static application security testing (SAST): scans the code for security issues and insecure patterns |
+
+Semgrep findings appear in the workflow run logs (and in the repository's **Security** tab if SARIF upload is enabled).
+
+## Roadmap
+
+- [ ] Streaming responses in the chat UI
+- [ ] Containerize the full stack (backend, worker, frontend)
+- [ ] Automated tests for the ingestion and retrieval pipelines
+- [ ] Move file storage to object storage (e.g. S3) for deployment
+
+## Author
+
+**Sahil Bansal**
+[GitHub](https://github.com/Sahil-28) · [LinkedIn](https://linkedin.com/in/sahil-bansal-722009a7)
+
+## License
+
+This project is licensed under the [MIT License](LICENSE).
