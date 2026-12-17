@@ -1,4 +1,4 @@
-# RAG Workspace
+# RAG Document Q&A
 
 A full-stack Retrieval-Augmented Generation (RAG) application that lets you upload your own documents and ask questions about them in natural language. It is designed to answer using retrieved content from your documents rather than the model's general knowledge.
 
