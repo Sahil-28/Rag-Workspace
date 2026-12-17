@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # RAG Workspace
 
 A full-stack document question-answering application. Users can sign in, organize documents into workspaces, upload PDF/text files, and ask questions grounded in the uploaded content. Document indexing runs asynchronously; answers include source references.
@@ -66,19 +67,25 @@ frontend/src/app/
 
 ### 1. Configure backend settings
 
-From the repository root:
+Create `backend/.env` locally and store your configuration there. This file is ignored by Git:
 
-```powershell
-Copy-Item backend\.env.example backend\.env
+```env
+OPENAI_API_KEY=your-openai-api-key
+GOOGLE_CLIENT_ID=your-google-oauth-client-id.apps.googleusercontent.com
+POSTGRES_PASSWORD=your-local-postgres-password
+DATABASE_URL=postgresql+psycopg://rag_user:${POSTGRES_PASSWORD}@localhost:5432/rag_app
+JWT_SECRET=your-generated-secret-of-at-least-32-bytes
+CELERY_BROKER_URL=redis://localhost:6379/0
+CELERY_RESULT_BACKEND=redis://localhost:6379/1
+SENTRY_DSN=
+SENTRY_TRACES_SAMPLE_RATE=0.05
+APP_ENV=development
+LOG_LEVEL=INFO
+INGESTION_STALE_MINUTES=20
+GRAFANA_ADMIN_PASSWORD=your-local-grafana-password
 ```
 
-Edit `backend/.env` and set at least:
-
-- `OPENAI_API_KEY` — required for embeddings and generated answers
-- `JWT_SECRET` — replace the placeholder with a random secret of at least 32 bytes
-- `GOOGLE_CLIENT_ID` — the Google Web OAuth client ID, if enabling Google sign-in
-
-The local database and Redis URLs in the example match the Docker Compose defaults. Keep real credentials in `backend/.env`; it is ignored by Git. `.env.example` contains placeholders and local-development defaults only.
+Generate a JWT secret in PowerShell with the command below. `backend/rag_backend/core/database.py` requires `DATABASE_URL` from this file or the deployment environment; it contains no database username or password.
 
 Generate a JWT secret in PowerShell with:
 
@@ -164,8 +171,8 @@ See `/docs` for the complete interactive API schema.
 ## Data and secrets
 
 - Do not commit `.env`, API keys, production credentials, uploaded documents, Chroma stores, or local virtual environments.
-- The root and backend `.gitignore` files exclude these local files. Check `git status` before committing.
-- `backend/.env.example` is intended to be safe to commit; keep only placeholders and local defaults in it.
+- The root and backend `.gitignore` files exclude `.env` and local data. Check `git status` before committing.
+- Keep real credentials in your local `backend/.env`; never commit that file.
 - Local uploads, derived assets, and Chroma databases are stored under `backend/data/` and are not versioned. Back them up separately if needed.
 - Use fresh, restricted credentials for production. The Docker Compose passwords are development defaults.
 

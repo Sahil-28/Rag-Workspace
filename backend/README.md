@@ -21,7 +21,7 @@
 python -m uvicorn rag_backend.app:app --reload
 ```
 
-Create the environment in `backend` and install dependencies with `pip install -r requirements.txt`. Copy `.env.example` to `.env` and configure required credentials. Start the Celery worker from `backend` with:
+Create and maintain your private `backend/.env` file with the required credentials, then install dependencies with `pip install -r requirements.txt`. The `.env` file is excluded by Git. Start the Celery worker from `backend` with:
 
 ```powershell
 celery -A rag_backend.celery_app:celery_app worker --loglevel=info

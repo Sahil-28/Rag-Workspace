@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 # Set deterministic test configuration before importing application modules.
 os.environ["JWT_SECRET"] = "test-only-secret-that-is-long-enough-123456"
 os.environ["OPENAI_API_KEY"] = "test-openai-key-not-used"
+os.environ["DATABASE_URL"] = "sqlite+pysqlite:///:memory:"
 os.environ["GOOGLE_CLIENT_ID"] = ""
 
 
