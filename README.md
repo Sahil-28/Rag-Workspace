@@ -1,6 +1,6 @@
 # RAG Workspace
 
-A full-stack document question-answering application. Sign in, organize documents into workspaces, upload PDF, Markdown, or text files, and ask questions in natural language. It is designed to answer using retrieved content from your documents, and every answer includes source references.
+A full-stack Retrieval-Augmented Generation (RAG) application that lets you upload your own documents and ask questions about them in natural language. It is designed to answer using retrieved content from your documents rather than the model's general knowledge.
 
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Angular](https://img.shields.io/badge/Angular-DD0031?logo=angular&logoColor=white)
