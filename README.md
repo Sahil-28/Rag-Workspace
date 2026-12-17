@@ -1,7 +1,7 @@
 # RAG Workspace
 
-![CI](https://github.com/Sahil-28/<your-repo-name>/actions/workflows/ci.yml/badge.svg)
-![Semgrep](https://github.com/Sahil-28/<your-repo-name>/actions/workflows/semgrep.yml/badge.svg)
+A full-stack document question-answering application. Sign in, organize documents into workspaces, upload PDF, Markdown, or text files, and ask questions in natural language. It is designed to answer using retrieved content from your documents, and every answer includes source references.
+
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Angular](https://img.shields.io/badge/Angular-DD0031?logo=angular&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white)
@@ -11,41 +11,70 @@
 ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white)
 
-A full-stack document question-answering application. Users can sign in, organize documents into workspaces, upload PDF/text files, and ask questions grounded in the uploaded content. Document indexing runs asynchronously; answers include source references.
-
 <!-- Add a screenshot or GIF of the app here, e.g.:
 ![Demo](docs/demo.gif)
 -->
 
 ## Features
 
-- Email/password registration and login, plus Google sign-in
-- User-owned workspaces and documents
-- PDF, Markdown, and text uploads
-- Asynchronous extraction, chunking, embedding, and indexing with Celery
-- Similarity retrieval and LLM-generated answers with sources
-- PostgreSQL for users, workspaces, and indexing-job status
-- Redis for Celery task queues and authentication rate limits
-- Persistent Chroma vector storage
-- Prometheus/Grafana metrics and optional Sentry reporting
+- **Authentication**: email/password registration and login, plus Google sign-in, with bearer-token (JWT) protected API routes
+- **Workspaces**: user-owned workspaces and documents, with retrieval across a single document or a whole workspace
+- **Local document upload**: PDF, Markdown, and text files uploaded from your computer, with indexing status tracking
+- **Background indexing**: extraction, chunking, embedding, and indexing run asynchronously in a Celery worker, so the API stays responsive
+- **Semantic search**: questions are embedded and matched against stored chunks by similarity
+- **Answers with sources**: LLM-generated answers are returned with references to the source chunks
+- **Rate limiting**: Redis-backed counters protect the authentication endpoints
+- **Observability**: Prometheus/Grafana metrics, Flower for Celery monitoring, and optional Sentry error reporting
+- **Persistent vector storage**: ChromaDB data is kept on disk between restarts
 
-## Architecture
+## How It Works
 
-```text
-Angular frontend (localhost:4200)
-        │ HTTP + bearer token
-        ▼
-FastAPI API (localhost:8000)
-  ├── auth / workspace / document routers
-  ├── PostgreSQL: users, workspaces, indexing jobs
-  ├── Redis: rate-limit counters and Celery broker
-  └── Celery worker
-       └── extract → chunk → OpenAI embeddings → Chroma
+```mermaid
+flowchart LR
+    L[Sign in<br/>email/password or Google] --> API[FastAPI API<br/>bearer-token auth]
+    API --> A[Upload file to workspace]
+    A --> FS[(Local filesystem<br/>backend/data/uploads/)]
+    A --> PG[(PostgreSQL<br/>users, workspaces,<br/>indexing-job metadata)]
+    A --> Q[Queue indexing job in Redis]
+    Q --> W[Celery worker]
+    W --> B[Extract text]
+    B --> C[Chunk text]
+    C --> D[Generate embeddings<br/>OpenAI API]
+    D --> E[(ChromaDB<br/>vectors, chunk text<br/>and metadata)]
 
-Question → FastAPI → Chroma retrieval → OpenAI chat model → answer + sources
+    U[User question] --> QE[Embed query<br/>OpenAI API]
+    QE --> S[Find similar chunks]
+    E --> S
+    S --> T[Top-ranked chunks]
+    U --> L2[LLM with question<br/>and retrieved chunks]
+    T --> L2
+    L2 --> R[Answer + sources]
 ```
 
-### Source layout
+1. **Sign in**: the user logs in with email/password or Google. The API returns a token, which the frontend stores in session storage and sends as a bearer token on protected requests. Redis counters rate-limit authentication attempts.
+2. **Upload**: the user uploads files into a workspace. The API saves them to the local filesystem (`backend/data/uploads/`) and creates an indexing-job record in PostgreSQL. The file itself is not stored in the database.
+3. **Queue**: the indexing job is queued through Redis.
+4. **Index**: a Celery worker picks up the job, extracts the text, splits it into chunks, generates embeddings via the OpenAI API, stores the vectors in ChromaDB, and updates the job status.
+5. **Track**: the frontend polls the job status until indexing finishes.
+6. **Ask**: a question sent to a document or workspace retrieval endpoint is embedded, matched against ChromaDB, and passed with the top-ranked chunks to the OpenAI chat model. The response includes the answer and its sources.
+
+> LLMs can still produce inaccurate or unsupported statements even when given retrieved context. Use the cited sources to verify important answers.
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | Angular, TypeScript |
+| Backend | Python, FastAPI, SQLAlchemy, Pydantic |
+| Authentication | JWT, password hashing, Google OAuth sign-in |
+| Background jobs | Celery, Redis (broker and rate-limit counters) |
+| Vector store | ChromaDB (persistent) |
+| Relational DB | PostgreSQL |
+| AI / LLM | OpenAI API (embeddings + chat completion) |
+| Observability | Prometheus, Grafana, Flower, Sentry (optional) |
+| Tooling | Docker Compose, GitHub Actions, Semgrep |
+
+## Project Structure
 
 ```text
 backend/
@@ -69,19 +98,28 @@ frontend/src/app/
 └── shared/                    # reusable UI components
 ```
 
-## Requirements
+## Getting Started
 
-- Python 3.12+ (the current local backend environment uses Python 3.14.7)
+The commands below are for Windows PowerShell. On macOS/Linux, activate the virtual environment with `source .venv/bin/activate` and drop `--pool=solo` from the Celery command.
+
+### Prerequisites
+
+- Python 3.12+
 - Node.js and npm
 - Docker Desktop with Docker Compose
-- An OpenAI API key
-- A Google OAuth Web client ID if using Google sign-in
+- An [OpenAI API key](https://platform.openai.com/api-keys)
+- A Google OAuth Web client ID (only if using Google sign-in)
 
-## Local setup (Windows PowerShell)
+### 1. Clone the repository
 
-### 1. Configure backend settings
+```powershell
+git clone https://github.com/Sahil-28/<your-repo-name>.git
+Set-Location <your-repo-name>
+```
 
-Create `backend/.env` locally and store your configuration there. This file is ignored by Git:
+### 2. Configure backend settings
+
+Create `backend/.env` locally. This file is ignored by Git:
 
 ```env
 OPENAI_API_KEY=your-openai-api-key
@@ -99,26 +137,32 @@ INGESTION_STALE_MINUTES=20
 GRAFANA_ADMIN_PASSWORD=your-local-grafana-password
 ```
 
-`backend/rag_backend/core/database.py` requires `DATABASE_URL` from this file or the deployment environment; it contains no database username or password.
+`DATABASE_URL` is required, either from this file or from the deployment environment. The code contains no database username or password.
 
-Generate a JWT secret in PowerShell with:
+Generate a JWT secret with:
 
 ```powershell
 python -c "import secrets; print(secrets.token_urlsafe(48))"
 ```
 
-Configure your Google OAuth client with `http://localhost:4200` as an authorized JavaScript origin. The frontend client ID is in `frontend/src/environments/environment.ts`.
+For Google sign-in, add `http://localhost:4200` as an authorized JavaScript origin on your OAuth client. The frontend client ID is set in `frontend/src/environments/environment.ts`.
 
-### 2. Start infrastructure
+### 3. Start the infrastructure
 
 ```powershell
 Set-Location backend
 docker compose up -d postgres redis
 ```
 
-Optional monitoring tools are included in the same Compose file. Start them with `docker compose up -d` if desired. Grafana is available at `http://localhost:3001`, Prometheus at `http://localhost:9090`, and Flower at `http://localhost:5555`.
+Optional monitoring tools are in the same Compose file. Run `docker compose up -d` to start them too:
 
-### 3. Install and start the API
+| Tool | URL |
+|---|---|
+| Grafana | `http://localhost:3001` |
+| Prometheus | `http://localhost:9090` |
+| Flower (Celery) | `http://localhost:5555` |
+
+### 4. Install and start the API
 
 In a new terminal:
 
@@ -130,9 +174,9 @@ python -m pip install -r requirements.txt
 python -m uvicorn rag_backend.app:app --reload
 ```
 
-The API runs at `http://localhost:8000`. Interactive API documentation is at `http://localhost:8000/docs`.
+The API runs at `http://localhost:8000`. Interactive docs are at `http://localhost:8000/docs`.
 
-### 4. Start the Celery worker
+### 5. Start the Celery worker
 
 In another terminal, with the backend environment activated:
 
@@ -144,7 +188,7 @@ celery -A rag_backend.celery_app:celery_app worker --loglevel=info --pool=solo
 
 `--pool=solo` is recommended for local Windows development. The worker is required for uploaded documents to be indexed.
 
-### 5. Start the Angular frontend
+### 6. Start the Angular frontend
 
 In another terminal:
 
@@ -154,47 +198,56 @@ npm ci
 npm start
 ```
 
-Open `http://localhost:4200`. The frontend API service currently targets `http://localhost:8000/api`.
+Open `http://localhost:4200`. The frontend currently calls the API at `http://localhost:8000/api`.
 
-## Typical request flow
+## API Overview
 
-1. Login submits credentials to `POST /api/auth/login`; the returned token is stored in browser session storage.
-2. The frontend API service attaches the token as a bearer token to protected requests.
-3. The user creates or opens a workspace and uploads documents to `POST /api/documents/upload`.
-4. The API saves the files under `backend/data/uploads/`, records an indexing job in PostgreSQL, and queues the job through Redis.
-5. The Celery worker extracts and chunks content, creates embeddings, stores vectors in `backend/data/chroma/active_per_document/`, and updates the job status.
-6. The frontend polls the job status. Questions are sent to a document or workspace retrieval endpoint; the backend retrieves matching chunks and returns an answer with sources.
-
-## Main API endpoints
+All routes are prefixed with `/api`. Protected routes require a bearer token in the `Authorization` header. The full, up-to-date schema is in the interactive docs at `http://localhost:8000/docs`.
 
 | Method | Endpoint | Purpose |
-| --- | --- | --- |
+|---|---|---|
 | `POST` | `/api/auth/register` | Create an account |
 | `POST` | `/api/auth/login` | Sign in with email/password |
-| `POST` | `/api/auth/google` | Validate Google sign-in credential |
-| `GET`, `POST`, `DELETE` | `/api/workspaces` | List/create workspaces; delete uses `/api/workspaces/{id}` |
+| `POST` | `/api/auth/google` | Validate a Google sign-in credential |
+| `GET`, `POST`, `DELETE` | `/api/workspaces` | List or create workspaces; delete uses `/api/workspaces/{id}` |
 | `POST` | `/api/documents/upload` | Upload documents to a workspace |
 | `GET` | `/api/documents/indexing/{job_id}` | Check indexing status |
 | `GET` | `/api/documents/indexing/{job_id}/details` | Fetch extracted ingestion details |
-| `GET` | `/api/workspaces/{workspace_id}/documents` | List workspace documents |
-| `POST` | `/api/documents/{stored_name}/retrieval` | Ask about one document |
-| `POST` | `/api/workspaces/{workspace_id}/retrieval` | Ask across a workspace |
+| `GET` | `/api/workspaces/{workspace_id}/documents` | List a workspace's documents |
+| `POST` | `/api/documents/{stored_name}/retrieval` | Ask a question about one document |
+| `POST` | `/api/workspaces/{workspace_id}/retrieval` | Ask a question across a workspace |
 
-See `/docs` for the complete interactive API schema.
+## Where Data Is Stored
 
-## Data and secrets
+| Data | Location | Details |
+|---|---|---|
+| Uploaded files | Local filesystem: `backend/data/uploads/` | Not stored in PostgreSQL |
+| Users, workspaces, indexing jobs | PostgreSQL | Job records hold the stored filename, workspace, status, and processing details |
+| Chunks and embeddings | ChromaDB: `backend/data/chroma/active_per_document/` | Vectors, chunk text, and metadata for each document |
+| Task queue and rate-limit counters | Redis | Pending indexing jobs and authentication rate limits |
 
-- Do not commit `.env`, API keys, production credentials, uploaded documents, Chroma stores, or local virtual environments.
+Everything under `backend/data/` is local and not versioned. Back it up separately if you need to keep it.
+
+## Design Notes
+
+- **Asynchronous indexing**: the upload endpoint returns quickly after saving the file and creating a job record. Extraction, chunking, and embedding run in a Celery worker, so large documents do not block the API.
+- **Chunking**: documents are split into chunks so retrieval returns focused passages instead of whole files.
+- **Metadata and sources**: each chunk is stored with its source document metadata, so answers can be traced back to where they came from.
+- **Ownership and access control**: documents and workspaces belong to users, and authorization checks sit in a shared services layer used by the routers.
+- **Separation of concerns**: raw files live on the local filesystem, PostgreSQL tracks users, workspaces, and indexing job status, Redis queues work and counts requests, and ChromaDB handles vector storage and similarity search.
+- **Per-document indexes**: vectors are stored per document in Chroma (`active_per_document/`), so each upload is indexed separately.
+
+## Data and Secrets
+
+- Do not commit `.env`, API keys, production credentials, uploaded documents, Chroma stores, or virtual environments.
 - The root and backend `.gitignore` files exclude `.env` and local data. Check `git status` before committing.
-- Keep real credentials in your local `backend/.env`; never commit that file.
-- Local uploads, derived assets, and Chroma databases are stored under `backend/data/` and are not versioned. Back them up separately if needed.
-- Use fresh, restricted credentials for production. The Docker Compose passwords are development defaults.
+- Use fresh, restricted credentials in production. The Docker Compose passwords are development defaults.
 
 ## Troubleshooting
 
-- **Uploads remain queued:** ensure both Redis and the Celery worker are running.
-- **API cannot connect to PostgreSQL/Redis:** run `docker compose ps` from `backend` and check `DATABASE_URL` / `CELERY_BROKER_URL` in `backend/.env`.
-- **Embedding or answer requests fail:** verify `OPENAI_API_KEY` and check the API/worker logs.
+- **Uploads remain queued:** make sure both Redis and the Celery worker are running.
+- **API cannot connect to PostgreSQL or Redis:** run `docker compose ps` from `backend/` and check `DATABASE_URL` and `CELERY_BROKER_URL` in `backend/.env`.
+- **Embedding or answer requests fail:** verify `OPENAI_API_KEY` and check the API and worker logs.
 - **Google sign-in fails:** check the OAuth client ID and the authorized JavaScript origin (`http://localhost:4200`).
 
 ## CI & Security
