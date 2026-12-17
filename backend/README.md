@@ -29,4 +29,15 @@ celery -A rag_backend.celery_app:celery_app worker --loglevel=info
 
 Run infrastructure services from this directory with `docker compose up -d`.
 
+## Run backend tests
+
+Install the development dependencies and run the test suite from `backend`:
+
+```powershell
+python -m pip install -r requirements-dev.txt
+python -m pytest
+```
+
+The tests cover password/JWT helpers, document parsing/chunking/metadata, API liveness and auth, upload validation/persistence/queueing, and Celery task success/failure handling. Database sessions and the Celery queue are faked; tests use temporary files and do not call OpenAI or require PostgreSQL/Redis.
+
 Existing vector stores were relocated, not merged: `data/chroma/active_per_document` is the configured active store; the `legacy_*` folders are preserved for recovery/reference.
